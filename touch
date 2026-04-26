@@ -1,1 +1,94 @@
 # Inventory-and-order-management-system script.js
+// Data Storage
+let isLoginMode = true;
+let inventory = JSON.parse(localStorage.getItem('tm_inventory')) || [
+    { name: "Exhaust Fan 18''", qty: 12, price: 4500 },
+    { name: "Industrial Dehumidifier", qty: 3, price: 18500 }
+];
+
+// 1. AUTHENTICATION LOGIC (Requirement IV)
+function handleAuth() {
+    const userField = document.getElementById('username').value;
+    const passField = document.getElementById('password').value;
+    let users = JSON.parse(localStorage.getItem('tm_users')) || [{ user: "admin", pass: "1234" }];
+
+    if (isLoginMode) {
+        const found = users.find(u => u.user === userField && u.pass === passField);
+        if (found) {
+            document.getElementById('login-container').style.display = 'none';
+            document.getElementById('main-system').style.display = 'block';
+            saveAndRender();
+        } else {
+            alert("Login Failed. Use admin/1234 or register a new account.");
+        }
+    } else {
+        if(userField && passField) {
+            users.push({ user: userField, pass: passField });
+            localStorage.setItem('tm_users', JSON.stringify(users));
+            alert("Staff Account Created! Please Login.");
+            toggleAuthMode();
+        }
+    }
+}
+
+function toggleAuthMode() {
+    isLoginMode = !isLoginMode;
+    document.getElementById('auth-title').innerText = isLoginMode ? "System Login" : "Register Staff";
+    document.getElementById('auth-btn').innerText = isLoginMode ? "Login" : "Register";
+    document.getElementById('toggle-text').innerText = isLoginMode ? "Need an account? Register here." : "Back to Login.";
+}
+
+// 2. NAVIGATION LOGIC
+function showSection(id) {
+    const sections = ['inventory', 'orders', 'suppliers'];
+    sections.forEach(s => {
+        document.getElementById(s).style.display = s === id ? 'block' : 'none';
+    });
+}
+
+// 3. INVENTORY LOGIC (Requirement I)
+function addProduct() {
+    const name = document.getElementById('prodName').value;
+    const qty = parseInt(document.getElementById('prodQty').value);
+    const price = document.getElementById('prodPrice').value;
+
+    if(name && qty && price) {
+        inventory.push({ name, qty, price });
+        saveAndRender();
+        // Clear inputs
+        document.getElementById('prodName').value = '';
+        document.getElementById('prodQty').value = '';
+        document.getElementById('prodPrice').value = '';
+    } else {
+        alert("Please fill all fields!");
+    }
+}
+
+function deleteProduct(index) {
+    if(confirm("Delete this record?")) {
+        inventory.splice(index, 1);
+        saveAndRender();
+    }
+}
+
+function saveAndRender() {
+    localStorage.setItem('tm_inventory', JSON.stringify(inventory));
+    const table = document.getElementById('inventoryTable');
+    table.innerHTML = "";
+
+    inventory.forEach((item, index) => {
+        // Low Stock Alert Logic (Requirement I - View Alerts)
+        const statusClass = item.qty < 5 ? "low-stock" : "ok-stock";
+        const statusText = item.qty < 5 ? "LOW STOCK" : "In Stock";
+
+        table.innerHTML += `
+            <tr>
+                <td>${item.name}</td>
+                <td>${item.qty} units</td>
+                <td>${item.price} BDT</td>
+                <td class="${statusClass}">${statusText}</td>
+                <td><button onclick="deleteProduct(${index})">Delete</button></td>
+            </tr>
+        `;
+    });
+}
